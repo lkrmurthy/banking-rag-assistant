@@ -149,7 +149,9 @@ class IngestionStack(cdk.Stack):
             code=lambda_.Code.from_asset("lambda/embedding"),
             timeout=lambda_timeout,
             memory_size=lambda_memory,
-            reserved_concurrent_executions=config.embedding_concurrency,
+            # Note: reserved concurrency removed for trial accounts (limit too low)
+            # For production: uncomment the line below
+            # reserved_concurrent_executions=config.embedding_concurrency,
             environment=base_env,
         )
 
