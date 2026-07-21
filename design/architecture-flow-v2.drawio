@@ -1,0 +1,135 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Banking-RAG-v2.1" id="pro">
+    <mxGraphModel dx="2754" dy="1835" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1750" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ingestion_group" parent="1" style="swimlane;whiteSpace=wrap;html=1;horizontal=1;startSize=30;fillColor=#E3F2FD;strokeColor=#1565C0;fontColor=#0D47A1;fontStyle=1;fontSize=14;rounded=1;arcSize=2;" value="1. INGESTION PIPELINE (Async · Event-Driven · 50,000 docs/day)" vertex="1">
+          <mxGeometry height="360" width="1690" x="30" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.1 — User Upload&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Knowledge Admin (Cognito)&lt;br/&gt;POST /documents (API GW)&lt;br/&gt;JWT Validation (15-min)" vertex="1">
+          <mxGeometry height="100" width="220" x="60" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.2 — Document Lambda&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;MIME check (python-magic)&lt;br/&gt;PDF/DOCX/HTML/TXT (&amp;lt;500MB)&lt;br/&gt;SHA-256 Dup check + Presigned URL" vertex="1">
+          <mxGeometry height="100" width="220" x="320" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.3 — S3 Raw Upload&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;PUT to raw-docs bucket&lt;br/&gt;KMS Key-1 Encrypted&lt;br/&gt;Key: doc-{uuid}.ext" vertex="1">
+          <mxGeometry height="100" width="220" x="580" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.4 — EventBridge&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Detects PutObject / Multipart&lt;br/&gt;Filters partial uploads&lt;br/&gt;Routes event to SQS" vertex="1">
+          <mxGeometry height="100" width="220" x="840" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.5 — SQS Queue&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;ingestion-jobs queue&lt;br/&gt;Batch size = 1 message&lt;br/&gt;14-day DLQ + CloudWatch Alarm" vertex="1">
+          <mxGeometry height="100" width="220" x="1100" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.6 — Step Functions&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Orchestrates steps 1.7-1.12&lt;br/&gt;Retry 3x (Exp backoff + jitter)&lt;br/&gt;Max Concurrency: 50" vertex="1">
+          <mxGeometry height="100" width="220" x="1360" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.7 — Textract OCR&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Async Text Detection&lt;br/&gt;waitForTaskToken (35m timeout)&lt;br/&gt;Extracts Prose + Tables" vertex="1">
+          <mxGeometry height="100" width="220" x="1360" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.8 — PII &amp;amp; Injection Scan&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Regex + Comprehend PII&lt;br/&gt;Tokenises PII → {{PII:...}}&lt;br/&gt;Writes to PII Vault (DDB)" vertex="1">
+          <mxGeometry height="100" width="220" x="1100" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.9 — Smart Chunking&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Table-aware splitting&lt;br/&gt;LangChain Recursive (512 tokens)&lt;br/&gt;20% overlap + metadata" vertex="1">
+          <mxGeometry height="100" width="220" x="840" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.10 — Bedrock Titan&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Titan Embeddings v2 (1024-dim)&lt;br/&gt;1 chunk per invocation&lt;br/&gt;Throttling backoff + jitter" vertex="1">
+          <mxGeometry height="100" width="220" x="580" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.11 — Indexing&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;OpenSearch Serverless (Hybrid)&lt;br/&gt;Vector ANN + BM25 keyword&lt;br/&gt;DynamoDB doc metadata" vertex="1">
+          <mxGeometry height="100" width="220" x="320" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="node_1_12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 1.12 — Success Alert&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;SNS notification to uploader&lt;br/&gt;DynamoDB status = INDEXED&lt;br/&gt;Ingestion Complete" vertex="1">
+          <mxGeometry height="100" width="220" x="60" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_1_1" edge="1" parent="1" source="node_1_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_2" />
+        <mxCell id="edge_1_2" edge="1" parent="1" source="node_1_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_3" />
+        <mxCell id="edge_1_3" edge="1" parent="1" source="node_1_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_4" />
+        <mxCell id="edge_1_4" edge="1" parent="1" source="node_1_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_5" />
+        <mxCell id="edge_1_5" edge="1" parent="1" source="node_1_5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_6" />
+        <mxCell id="edge_1_6" edge="1" parent="1" source="node_1_6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_7" />
+        <mxCell id="edge_1_7" edge="1" parent="1" source="node_1_7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_8" />
+        <mxCell id="edge_1_8" edge="1" parent="1" source="node_1_8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_9" />
+        <mxCell id="edge_1_9" edge="1" parent="1" source="node_1_9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_10" />
+        <mxCell id="edge_1_10" edge="1" parent="1" source="node_1_10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_11" />
+        <mxCell id="edge_1_11" edge="1" parent="1" source="node_1_11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" target="node_1_12" />
+        <mxCell id="query_group" parent="1" style="swimlane;whiteSpace=wrap;html=1;horizontal=1;startSize=30;fillColor=#EDE7F6;strokeColor=#512DA8;fontColor=#311B92;fontStyle=1;fontSize=14;rounded=1;arcSize=2;" value="2. QUERY PIPELINE (RAG + Agentic AI · P95 &lt; 6s)" vertex="1">
+          <mxGeometry height="360" width="1690" x="30" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.1 — User Question&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Bank Employee (POST /query)&lt;br/&gt;Cognito JWT Auth&lt;br/&gt;Rate throttling / 202 Polling" vertex="1">
+          <mxGeometry height="100" width="200" x="60" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.2 — Query PII Token&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Regex + Comprehend PII&lt;br/&gt;SHA-256 Vault Reverse Lookup&lt;br/&gt;Replace PII with Tokens" vertex="1">
+          <mxGeometry height="100" width="200" x="290" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.3 — Cache Check&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;ElastiCache Redis (1h TTL)&lt;br/&gt;Key: SHA256(query+role)&lt;br/&gt;Return cached answer on hit" vertex="1">
+          <mxGeometry height="100" width="200" x="520" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.4 — Query Expansion&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Bedrock Claude call&lt;br/&gt;2-3 alt phrasings&lt;br/&gt;Handles jargon mismatches" vertex="1">
+          <mxGeometry height="100" width="200" x="750" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.5 — Supervisor Agent&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Bedrock Agent multi-routing&lt;br/&gt;Parallel execution (3s timeout)&lt;br/&gt;Compliance / Product / Ops" vertex="1">
+          <mxGeometry height="100" width="200" x="980" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.6 — Specialist Agents&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Compliance (Basel/AML)&lt;br/&gt;Product (Rates/Mortgages)&lt;br/&gt;Operations (Procedures)" vertex="1">
+          <mxGeometry height="100" width="200" x="1210" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.7 — Hybrid Search&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;OpenSearch Serverless&lt;br/&gt;Vector ANN + BM25 (RRF fusion)&lt;br/&gt;Score gate &amp;gt; 0.70 threshold" vertex="1">
+          <mxGeometry height="100" width="200" x="1440" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.8 — Prompt Assembly&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;&amp;lt;retrieved_context&amp;gt; tags&lt;br/&gt;Server system prompt&lt;br/&gt;Session history summary (200t)" vertex="1">
+          <mxGeometry height="100" width="200" x="1440" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.9 — Claude 3 Sonnet&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Bedrock anthropic.claude-3&lt;br/&gt;Streaming token output&lt;br/&gt;Grounded answer generation" vertex="1">
+          <mxGeometry height="100" width="200" x="1210" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.10 — Guardrails&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Grounding &amp;amp; Toxicity check&lt;br/&gt;Topic deny list filter&lt;br/&gt;Prompt attack detection" vertex="1">
+          <mxGeometry height="100" width="200" x="980" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.11 — Synthesis &amp;amp; Score&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Merge agent responses&lt;br/&gt;Detect conflicts &amp;amp; score&lt;br/&gt;CloudWatch metric emissions" vertex="1">
+          <mxGeometry height="100" width="200" x="750" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.12 — De-tokenisation&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;RBAC role check per token&lt;br/&gt;Assigned app &amp;amp; TTL check&lt;br/&gt;KMS Key-3 decrypt or RESTRICTED" vertex="1">
+          <mxGeometry height="100" width="200" x="520" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.13 — Return Answer&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;Restored answer + Citations&lt;br/&gt;Confidence score &amp;amp; warnings&lt;br/&gt;Returned to Bank Employee" vertex="1">
+          <mxGeometry height="100" width="200" x="290" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="node_2_14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5E35B1;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;Step 2.14 — Async Logging&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;SQS → QueryLog Lambda&lt;br/&gt;DynamoDB (90-day TTL)&lt;br/&gt;S3 Glacier export stream" vertex="1">
+          <mxGeometry height="100" width="200" x="60" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_2_1" edge="1" parent="1" source="node_2_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_2" />
+        <mxCell id="edge_2_2" edge="1" parent="1" source="node_2_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_3" />
+        <mxCell id="edge_2_3" edge="1" parent="1" source="node_2_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_4" />
+        <mxCell id="edge_2_4" edge="1" parent="1" source="node_2_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_5" />
+        <mxCell id="edge_2_5" edge="1" parent="1" source="node_2_5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_6" />
+        <mxCell id="edge_2_6" edge="1" parent="1" source="node_2_6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_7" />
+        <mxCell id="edge_2_7" edge="1" parent="1" source="node_2_7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_8" />
+        <mxCell id="edge_2_8" edge="1" parent="1" source="node_2_8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_9" />
+        <mxCell id="edge_2_9" edge="1" parent="1" source="node_2_9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_10" />
+        <mxCell id="edge_2_10" edge="1" parent="1" source="node_2_10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_11" />
+        <mxCell id="edge_2_11" edge="1" parent="1" source="node_2_11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_12" />
+        <mxCell id="edge_2_12" edge="1" parent="1" source="node_2_12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_13" />
+        <mxCell id="edge_2_13" edge="1" parent="1" source="node_2_13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512DA8;strokeWidth=2;" target="node_2_14" />
+        <mxCell id="vault_group" parent="1" style="swimlane;whiteSpace=wrap;html=1;horizontal=1;startSize=30;fillColor=#FFF3E0;strokeColor=#E65100;fontColor=#BF360C;fontStyle=1;fontSize=14;rounded=1;arcSize=2;" value="3. PII VAULT &amp; TOKEN REMAPPING (LLM Never Sees Real PII)" vertex="1">
+          <mxGeometry height="240" width="1690" x="30" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="node_3_1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E65100;strokeWidth=2;fontSize=11;align=left;spacingLeft=10;shadow=1;" value="&lt;b&gt;INGESTION-TIME TOKENISATION&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;• Detects PII (Names, Accounts, Amounts)&lt;br/&gt;• Generates unique token: &lt;i&gt;{{PII:PERSON:a3f9c2}}&lt;/i&gt;&lt;br/&gt;• Computes SHA-256(value) for reverse index&lt;br/&gt;• LLM only sees tokenised placeholders" vertex="1">
+          <mxGeometry height="170" width="450" x="60" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="node_3_db" parent="1" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#FFE0B2;strokeColor=#E65100;strokeWidth=2;fontSize=11;align=center;shadow=1;" value="&lt;b&gt;PII VAULT (DynamoDB · KMS Key-3)&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;&lt;b&gt;Schema:&lt;/b&gt; token_id | pii_type | value_encrypted | app_id | access_roles | expires_at&lt;br/&gt;&lt;b&gt;Global Secondary Index:&lt;/b&gt; SHA-256(value) → token_id&lt;br/&gt;&lt;b&gt;Security:&lt;/b&gt; KMS Key-3 Auto-rotation · Point-in-Time Recovery (PITR)" vertex="1">
+          <mxGeometry height="170" width="510" x="620" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="node_3_2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E65100;strokeWidth=2;fontSize=11;align=left;spacingLeft=10;shadow=1;" value="&lt;b&gt;QUERY-TIME DE-TOKENISATION (RBAC)&lt;/b&gt;&lt;br/&gt;&lt;hr/&gt;1. User Role in &lt;i&gt;token.access_roles&lt;/i&gt;?&lt;br/&gt;2. Officer assigned to &lt;i&gt;token.application_id&lt;/i&gt;?&lt;br/&gt;3. Token non-expired?&lt;br/&gt;&lt;b&gt;PASS:&lt;/b&gt; Decrypt real value | &lt;b&gt;FAIL:&lt;/b&gt; [RESTRICTED] / [EXPIRED]" vertex="1">
+          <mxGeometry height="170" width="450" x="1230" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_vault_1" edge="1" parent="1" source="node_3_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;" target="node_3_db" />
+        <mxCell id="edge_vault_2" edge="1" parent="1" source="node_3_db" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;" target="node_3_2" />
+        <mxCell id="edge_cross_1" edge="1" parent="1" source="node_1_8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;dashed=1;" target="node_3_db" />
+        <mxCell id="edge_cross_2" edge="1" parent="1" source="node_2_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;dashed=1;" target="node_3_db" />
+        <mxCell id="edge_cross_3" edge="1" parent="1" source="node_2_12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;dashed=1;" target="node_3_db" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

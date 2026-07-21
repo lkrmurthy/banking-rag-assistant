@@ -1,0 +1,9 @@
+# CDK core
+aws-cdk-lib==2.150.0
+constructs>=10.0.0,<11.0.0
+
+# Environment config
+python-dotenv==1.0.1
+
+# Testing
+pytest==8.2.2
