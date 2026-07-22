@@ -93,7 +93,7 @@ class AppConfig:
     def from_env(cls) -> "AppConfig":
         """Load config from environment variables (or .env file)."""
         return cls(
-            company_code=os.environ.get("COMPANY_CODE", "TMX"),
+            company_code=os.environ.get("COMPANY_CODE", ""),
             instance_name=os.environ.get("INSTANCE_NAME", "DEV"),
             aws_account=os.environ.get("AWS_ACCOUNT", ""),
             aws_region=os.environ.get("AWS_REGION", "us-east-1"),
@@ -107,6 +107,6 @@ class AppConfig:
             embedding_concurrency=int(os.environ.get("EMBEDDING_CONCURRENCY", "50")),
             ingestion_batch_size=int(os.environ.get("INGESTION_BATCH_SIZE", "1")),
             daily_budget_alert=int(os.environ.get("DAILY_BUDGET_ALERT", "30")),
-            admin_email=os.environ.get("ADMIN_EMAIL", "admin@example.com"),
+            admin_email=os.environ.get("ADMIN_EMAIL", ""),
             token_expiry_minutes=int(os.environ.get("TOKEN_EXPIRY_MINUTES", "15")),
         )

@@ -26,7 +26,7 @@ comprehend = boto3.client("comprehend")
 dynamodb = boto3.resource("dynamodb")
 
 PII_VAULT_TABLE = os.environ.get("PII_VAULT_TABLE", "")
-RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "tmx-dev")
+RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "")
 
 # Banking-specific PII patterns
 BANKING_PATTERNS = [

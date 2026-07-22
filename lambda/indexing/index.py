@@ -25,7 +25,7 @@ CHUNKS_TABLE = os.environ.get("CHUNKS_TABLE", "")
 OPENSEARCH_ENDPOINT = os.environ.get("OPENSEARCH_ENDPOINT", "")
 OPENSEARCH_COLLECTION_NAME = os.environ.get("OPENSEARCH_COLLECTION_NAME", "")
 SUCCESS_TOPIC_ARN = os.environ.get("SUCCESS_TOPIC_ARN", "")
-RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "tmx-dev")
+RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "")
 AWS_REGION = os.environ.get("AWS_REGION_NAME", "us-east-1")
 
 INDEX_NAME = "knowledge-base-index"

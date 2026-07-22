@@ -13,7 +13,7 @@ For production: add LangChain layer with RecursiveCharacterTextSplitter.
 import os
 import uuid
 
-RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "tmx-dev")
+RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "")
 CHUNK_SIZE = 512  # tokens (approx 4 chars per token)
 CHUNK_OVERLAP = 0.20  # 20% overlap
 CHAR_CHUNK_SIZE = CHUNK_SIZE * 4  # approximate chars

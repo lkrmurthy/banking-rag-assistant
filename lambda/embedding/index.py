@@ -18,7 +18,7 @@ import boto3
 bedrock = boto3.client("bedrock-runtime")
 
 EMBEDDING_MODEL_ID = os.environ.get("EMBEDDING_MODEL_ID", "amazon.titan-embed-text-v2:0")
-RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "tmx-dev")
+RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "")
 
 
 def handler(event, context):

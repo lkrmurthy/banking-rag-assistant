@@ -26,7 +26,7 @@ dynamodb = boto3.resource("dynamodb")
 comprehend = boto3.client("comprehend")
 
 # Environment
-RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "tmx-dev")
+RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "")
 LLM_MODEL_ID = os.environ.get("LLM_MODEL_ID", "anthropic.claude-3-sonnet-20240229-v1:0")
 EMBEDDING_MODEL_ID = os.environ.get("EMBEDDING_MODEL_ID", "amazon.titan-embed-text-v2:0")
 RAW_DOCS_BUCKET = os.environ.get("RAW_DOCS_BUCKET", "")

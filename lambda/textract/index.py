@@ -20,7 +20,7 @@ import boto3
 s3_client = boto3.client("s3")
 textract_client = boto3.client("textract")
 
-RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "tmx-dev")
+RESOURCE_PREFIX = os.environ.get("RESOURCE_PREFIX", "")
 
 
 def handler(event, context):
