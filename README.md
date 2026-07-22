@@ -2,6 +2,14 @@
 
 AWS Generative AI platform for banking & financial services. Uses RAG (Retrieval-Augmented Generation) with multi-agent agentic AI, PII tokenisation vault, and human-in-the-loop decision review.
 
+## Key Design Principles
+
+- **Zero hardcoded values** — no company names, account IDs, emails, passwords, or service endpoints in the code
+- **Config-driven** — change only the `.env` file to deploy to any AWS account, any region, any company
+- **Portable** — clone from GitHub, set `.env`, deploy. Works in any AWS account without code changes
+- **Secure** — PII Vault tokenisation (LLM never sees real PII), 3 KMS keys, RBAC, audit trail
+- **Destroyable** — `cdk destroy --all --force` removes everything, zero ongoing charges
+
 ## Quick Start
 
 ```bash
@@ -17,11 +25,11 @@ python -m venv .venv
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Configure your environment
+# 4. Configure your environment (REQUIRED — no defaults in code)
 copy .env.example .env
-# Edit .env with your AWS account, region, and email
+# Edit .env with your values (see Configuration section below)
 
-# 5. Bootstrap CDK (first time only)
+# 5. Bootstrap CDK (first time per account/region)
 cdk bootstrap
 
 # 6. Deploy all stacks
@@ -33,44 +41,98 @@ cdk destroy --all --force
 
 ## Configuration
 
-**All resource names are driven by environment variables.** Change ONLY the `.env` file between instances:
+**All resource names, service connections, and settings are driven by environment variables.**
+No code changes are needed between DEV / TST / PROD or between different AWS accounts.
+
+### Required Variables (must be set in .env)
 
 | Variable | Example | Description |
 |---|---|---|
-| `COMPANY_CODE` | TMX | 3-letter company code (in all resource names) |
-| `INSTANCE_NAME` | DEV | Instance: DEV, TST, PROD |
-| `AWS_ACCOUNT` | 022267197792 | Target AWS account ID |
-| `AWS_REGION` | us-east-1 | Target region |
-| `ADMIN_EMAIL` | you@email.com | Alert notifications recipient |
+| `COMPANY_CODE` | TMX | 3-letter company code (used in ALL resource names) |
+| `INSTANCE_NAME` | DEV | Instance identifier: DEV, TST, PROD |
+| `AWS_ACCOUNT` | 123456789012 | Target AWS account ID |
+| `AWS_REGION` | us-east-1 | Target AWS region |
+| `ADMIN_EMAIL` | ops@company.com | Alert notifications recipient (SNS subscription) |
 
-Resource naming pattern: `{company}-{instance}-{resource}`
-- S3: `tmx-dev-raw-docs`, `tmx-dev-decision-docs`
-- Lambda: `tmx-dev-query-fn`, `tmx-dev-chunking-fn`
-- DynamoDB: `tmx-dev-documents`, `tmx-dev-pii-vault`
+### Optional Variables (have sensible defaults)
 
-## Deploy to a Different Account
+| Variable | Default | Description |
+|---|---|---|
+| `EMBEDDING_MODEL_ID` | amazon.titan-embed-text-v2:0 | Bedrock embedding model |
+| `LLM_MODEL_ID` | anthropic.claude-3-sonnet-20240229-v1:0 | Bedrock LLM for generation |
+| `OPENSEARCH_MAX_OCU` | 4 | Max OpenSearch Serverless OCU (cost control) |
+| `EMBEDDING_CONCURRENCY` | 50 | Lambda reserved concurrency for embeddings |
+| `INGESTION_BATCH_SIZE` | 1 | SQS messages per Lambda invocation |
+| `DAILY_BUDGET_ALERT` | 30 | AWS Budgets alert threshold (USD/day) |
+| `TOKEN_EXPIRY_MINUTES` | 15 | Cognito JWT access token lifetime |
+
+### Resource Naming Pattern
+
+All AWS resources are named: `{company_code}-{instance_name}-{resource_suffix}`
+
+Examples (if COMPANY_CODE=TMX, INSTANCE_NAME=DEV):
+- S3 buckets: `tmx-dev-raw-docs`, `tmx-dev-decision-docs`, `tmx-dev-query-log-archive`
+- Lambda functions: `tmx-dev-query-fn`, `tmx-dev-chunking-fn`, `tmx-dev-embedding-fn`
+- DynamoDB tables: `tmx-dev-documents`, `tmx-dev-pii-vault`, `tmx-dev-query-log`
+- CloudFormation stacks: `TMX-DEV-Storage`, `TMX-DEV-Vector`, `TMX-DEV-Ingestion`
+
+### External Service Connections
+
+All external service connections (S3 endpoints, DynamoDB table names, OpenSearch URLs) are:
+1. **Injected by CDK at deploy time** as Lambda environment variables
+2. **Never hardcoded** in application code
+3. **Authenticated via IAM roles** — no passwords, keys, or connection strings in code
+
+If you add external systems (SFTP, third-party APIs), store credentials in **AWS Secrets Manager** and reference the secret name in the `.env` file.
+
+## Deploy to a Different Account / Company
 
 ```bash
 # Just change these in .env:
-AWS_ACCOUNT=<new-account-id>
-AWS_REGION=<preferred-region>
-INSTANCE_NAME=TST   # or PROD
+COMPANY_CODE=ABC          # Your company's 3-letter code
+INSTANCE_NAME=PROD        # Target environment
+AWS_ACCOUNT=987654321098  # Target AWS account
+AWS_REGION=eu-west-1      # Target region
+ADMIN_EMAIL=ops@abc.com   # Alert recipient
 
-# Then deploy:
+# Then deploy (no code changes needed):
 cdk bootstrap
-cdk deploy --all
+cdk deploy --all --require-approval never
 ```
-
-No code changes needed.
 
 ## Architecture
 
-5 CDK Stacks, 7 design lanes:
-- **StorageStack:** S3 buckets, DynamoDB tables, KMS keys
-- **VectorStack:** OpenSearch Serverless (vector + BM25 hybrid)
-- **IngestionStack:** EventBridge → SQS → Step Functions → Textract → PII Tokenise → Chunk → Embed → Index
-- **ApiStack:** Cognito + API Gateway + Query Lambda (RAG orchestrator)
-- **ObservabilityStack:** CloudWatch dashboard, alarms, SNS alerts
+5 CDK Stacks deploying 25 AWS services across 7 design lanes:
+
+| Stack | Resources |
+|---|---|
+| **StorageStack** | 3 KMS keys (auto-rotation), 3 S3 buckets, 8 DynamoDB tables |
+| **VectorStack** | OpenSearch Serverless collection (hybrid vector + BM25 search) |
+| **IngestionStack** | EventBridge, SQS+DLQ, Step Functions (5 steps, 3x retry), 6 Lambda functions, 2 SNS topics |
+| **ApiStack** | Cognito (4 RBAC groups, 15-min JWT), API Gateway (6 routes), Query Lambda |
+| **ObservabilityStack** | CloudWatch dashboard, 6 alarms, SNS ops alerts |
+
+### Design Lanes
+
+1. **Ingestion** — Upload → Validate → S3 → EventBridge → SQS → Step Functions → Textract → PII Tokenise → Chunk → Embed → Index
+2. **Query (RAG)** — PII Tokenise → Cache → Query Expand → Multi-Agent → OpenSearch → Prompt → Claude → Guardrails → Synthesis → De-tokenise → Answer
+3. **PII Vault** — Token-to-value mapping, reverse lookup, RBAC de-tokenisation, token expiry
+4. **PII-Safe Logging** — Log sanitiser, no PII in any log/trace/history
+5. **Human-in-the-Loop** — AI recommends → Officer reviews → Idempotent decision → Immutable audit
+6. **Failure Handling** — Retry 3x → DLQ → Alert → STOP (no loops)
+7. **Application Status** — DDB Streams → SNS → API retrieval → Agent NL path
+
+## Design Documentation
+
+All design documents are in the `design/` folder:
+
+| File | Description |
+|---|---|
+| `requirements-document.md` | Full functional & technical requirements (v2.1, matches deployed code) |
+| `end-to-end-flow.md` | Step-by-step flow for all 7 pipelines + AWS services list |
+| `design-failure-test-cases.md` | 32 design failure test cases (all resolved) |
+| `architecture-flow-v2.drawio` | Architecture diagram (open at app.diagrams.net) |
+| `generate_diagram.py` | Python script to regenerate the diagram |
 
 ## Destroy All Resources
 
@@ -78,13 +140,16 @@ No code changes needed.
 cdk destroy --all --force
 ```
 
-This removes ALL AWS resources created by this project. You will NOT be charged after destruction.
+This removes ALL AWS resources. Only the CDK bootstrap stack remains (zero cost).
+You will NOT be charged after destruction.
 
 ## Tests
 
 ```bash
 pytest tests/ -v
 ```
+
+9 unit tests verify all stacks synthesize correctly and naming conventions work.
 
 ## License
 
