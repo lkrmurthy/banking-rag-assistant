@@ -156,15 +156,20 @@
 - **Service:** Amazon Bedrock (Claude) — lightweight call
 
 ### Step 2.5 — Supervisor Agent Routes to Specialists
-- **Bedrock Agent:** Classifies question domain(s)
-- **Multi-label routing:** Can send to multiple agents simultaneously
-- **Parallel execution:** Python asyncio, per-agent timeout: 3 seconds
-- **Specialist agents:**
+- **Domain classification:** Fast keyword matching first (no LLM call needed for most queries):
+  - COMPLIANCE: regulation, Basel, GDPR, AML, KYC, audit, sanctions
+  - PRODUCT: mortgage, loan, credit card, interest rate, savings, account
+  - OPERATIONS: procedure, process, onboarding, complaint, escalation, workflow
+- **Multi-label routing:** If question spans multiple domains, ALL relevant agents are called
+- **Parallel execution:** ThreadPoolExecutor (3 workers), per-agent timeout: 3 seconds
+- **Graceful fallback:** If SUPERVISOR_AGENT_ID env var is not set (agents not deployed), automatically falls back to direct Claude call (existing single-call behaviour)
+- **Specialist agents (Bedrock Agents):**
   - Compliance Agent — regulatory policies, Basel III, GDPR, AML
   - Product Agent — product guides, rate sheets, mortgage policy
   - Operations Agent — procedures, complaint handling, onboarding
-- **If agent times out:** Supervisor uses results from agents that completed
-- **Service:** Amazon Bedrock Agents
+- **Each specialist has:** Action group wired to Query Lambda for knowledge base search
+- **If agent times out (3s):** Supervisor uses results from agents that completed; timed-out agents are skipped
+- **Service:** Amazon Bedrock Agents + AWS Lambda (multi_agent.py orchestrator)
 
 ### Step 2.6 — OpenSearch Hybrid Search (Retrieval)
 - **Vector search:** Embed tokenised question → ANN similarity search (top-k)
@@ -487,7 +492,7 @@ QUERY TIME:
 | 6 | Amazon Comprehend | PII detection (standard entities) |
 | 7 | Amazon Bedrock (Titan Embed) | Vector embedding generation (1024 dimensions) |
 | 8 | Amazon Bedrock (Claude 3 Sonnet) | LLM for answer generation + query expansion |
-| 9 | Amazon Bedrock Agents | Supervisor + specialist agents (multi-agent agentic AI) |
+| 9 | Amazon Bedrock Agents | 4 agents: Supervisor (routes by domain) + Compliance + Product + Operations specialists. Parallel execution via ThreadPoolExecutor (3s timeout). Keyword-based domain classification. Synthesis with contradiction detection. Graceful fallback to direct Claude if agents not deployed. |
 | 10 | Amazon Bedrock Guardrails | Grounding, PII, topics, toxicity, prompt-attack filtering |
 | 11 | Amazon OpenSearch Serverless | Vector + keyword hybrid search (ANN + BM25) |
 | 12 | Amazon DynamoDB | Documents, Chunks, QueryLog, Sessions, ApplicationStatus, PII Vault, Audit |

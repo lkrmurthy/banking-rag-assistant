@@ -182,7 +182,7 @@ The platform uses an event-driven, serverless architecture with 7 distinct opera
 | 6 | Amazon Comprehend | PII entity detection (standard PII types) |
 | 7 | Amazon Bedrock (Titan Embed V2) | Vector embedding generation (1024 dimensions) |
 | 8 | Amazon Bedrock (Claude 3 Sonnet) | LLM for answer generation + query expansion |
-| 9 | Amazon Bedrock Agents | Supervisor + 3 specialist agents (multi-agent, parallel execution) |
+| 9 | Amazon Bedrock Agents | 4 agents (Supervisor + Compliance + Product + Operations). Parallel execution via ThreadPoolExecutor (3s timeout). Keyword-based domain classification. Contradiction detection. Graceful fallback if not deployed. |
 | 10 | Amazon Bedrock Guardrails | Grounding, PII, topics, toxicity, prompt-attack filtering |
 | 11 | Amazon OpenSearch Serverless | Hybrid vector + keyword search (ANN + BM25), max 4 OCU for POC |
 | 12 | Amazon DynamoDB | 8 tables: documents, chunks, query-log, sessions, app-status, decision-audit, pii-vault, feedback |
@@ -247,6 +247,7 @@ The platform uses an event-driven, serverless architecture with 7 distinct opera
 | **TMX-DEV-Vector** | OpenSearch Serverless collection + 3 policies (encryption, network, data access) |
 | **TMX-DEV-Ingestion** | EventBridge rule, 2 SQS queues, Step Functions state machine, 6 Lambda functions, 2 SNS topics |
 | **TMX-DEV-Api** | Cognito user pool (4 groups), API Gateway REST (6 routes), 1 Lambda function |
+| **TMX-DEV-Agents** | 4 Bedrock Agents (Supervisor + Compliance + Product + Operations), 4 aliases, 4 IAM roles, action groups |
 | **TMX-DEV-Observability** | CloudWatch dashboard, 6 alarms, 1 SNS topic |
 
 ### 6.2 Configuration-Driven Naming
@@ -285,7 +286,7 @@ To migrate to TST or PROD:
 
 ### 6.4 Testing
 
-- 9 CDK unit tests (pytest) — verify all stacks synthesize correctly
+- 10 CDK unit tests (pytest) — verify all stacks synthesize correctly
 - Tests validate: resource counts, naming conventions, config portability
 - Run: `pytest tests/ -v`
 

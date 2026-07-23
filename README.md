@@ -102,7 +102,7 @@ cdk deploy --all --require-approval never
 
 ## Architecture
 
-5 CDK Stacks deploying 25 AWS services across 7 design lanes:
+6 CDK Stacks deploying 25+ AWS services across 7 design lanes:
 
 | Stack | Resources |
 |---|---|
@@ -110,7 +110,26 @@ cdk deploy --all --require-approval never
 | **VectorStack** | OpenSearch Serverless collection (hybrid vector + BM25 search) |
 | **IngestionStack** | EventBridge, SQS+DLQ, Step Functions (5 steps, 3x retry), 6 Lambda functions, 2 SNS topics |
 | **ApiStack** | Cognito (4 RBAC groups, 15-min JWT), API Gateway (6 routes), Query Lambda |
+| **AgentStack** | 4 Bedrock Agents (Supervisor + Compliance + Product + Operations specialists), action groups, aliases |
 | **ObservabilityStack** | CloudWatch dashboard, 6 alarms, SNS ops alerts |
+
+### Multi-Agent Architecture
+
+```
+User Question
+    → Supervisor Agent (classifies domain)
+        → Compliance Agent  ─┐
+        → Product Agent     ─┼─ run in PARALLEL (3s timeout each)
+        → Operations Agent  ─┘
+    → Synthesis (merge results, detect contradictions)
+    → Answer with citations from all relevant domains
+```
+
+- Domain classification via keyword matching (fast, no LLM call needed)
+- Parallel invocation using ThreadPoolExecutor with per-agent 3-second timeout
+- If only one domain matches, only that specialist runs (no unnecessary calls)
+- If agents aren't deployed (e.g., POC), graceful fallback to direct Claude call
+- Contradiction detection: flags conflicting info between specialist domains
 
 ### Design Lanes
 
@@ -149,7 +168,7 @@ You will NOT be charged after destruction.
 pytest tests/ -v
 ```
 
-9 unit tests verify all stacks synthesize correctly and naming conventions work.
+10 unit tests verify all stacks synthesize correctly and naming conventions work.
 
 ## License
 
