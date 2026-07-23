@@ -17,6 +17,7 @@ from lib.stacks.storage_stack import StorageStack
 from lib.stacks.vector_stack import VectorStack
 from lib.stacks.ingestion_stack import IngestionStack
 from lib.stacks.api_stack import ApiStack
+from lib.stacks.agent_stack import AgentStack
 from lib.stacks.observability_stack import ObservabilityStack
 
 
@@ -134,3 +135,28 @@ class TestObservabilityStack:
 
         # Verify Dashboard
         template.resource_count_is("AWS::CloudWatch::Dashboard", 1)
+
+
+class TestAgentStack:
+    def test_synthesizes(self, app, config):
+        storage = StorageStack(app, "TestStorage5", config=config,
+                              env=cdk.Environment(account="123456789012", region="us-east-1"))
+        vector = VectorStack(app, "TestVector5", config=config,
+                            env=cdk.Environment(account="123456789012", region="us-east-1"))
+        api = ApiStack(app, "TestApi3", config=config,
+                      storage=storage, vector=vector,
+                      env=cdk.Environment(account="123456789012", region="us-east-1"))
+        stack = AgentStack(app, "TestAgents", config=config,
+                          storage=storage, vector=vector,
+                          query_lambda=api.query_fn,
+                          env=cdk.Environment(account="123456789012", region="us-east-1"))
+        template = Template.from_stack(stack)
+
+        # Verify 4 Bedrock Agents (Supervisor + 3 specialists)
+        template.resource_count_is("AWS::Bedrock::Agent", 4)
+
+        # Verify 4 Agent Aliases (one per agent)
+        template.resource_count_is("AWS::Bedrock::AgentAlias", 4)
+
+        # Verify IAM roles (4 agent roles)
+        template.resource_count_is("AWS::IAM::Role", 4)

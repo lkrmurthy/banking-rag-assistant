@@ -21,6 +21,7 @@ from lib.stacks.storage_stack import StorageStack
 from lib.stacks.vector_stack import VectorStack
 from lib.stacks.ingestion_stack import IngestionStack
 from lib.stacks.api_stack import ApiStack
+from lib.stacks.agent_stack import AgentStack
 from lib.stacks.observability_stack import ObservabilityStack
 
 # Load .env file if present (local dev); CI/CD sets env vars directly
@@ -53,6 +54,14 @@ api = ApiStack(
     vector=vector,
     env=env,
 )
+agents = AgentStack(
+    app, config.stack_name("Agents"),
+    config=config,
+    storage=storage,
+    vector=vector,
+    query_lambda=api.query_fn,
+    env=env,
+)
 observability = ObservabilityStack(
     app, config.stack_name("Observability"),
     config=config,
@@ -61,7 +70,7 @@ observability = ObservabilityStack(
 )
 
 # Tag every resource
-for stack in [storage, vector, ingestion, api, observability]:
+for stack in [storage, vector, ingestion, api, agents, observability]:
     cdk.Tags.of(stack).add("Company", config.company_code)
     cdk.Tags.of(stack).add("Instance", config.instance_name)
     cdk.Tags.of(stack).add("Project", "BankingRAG")

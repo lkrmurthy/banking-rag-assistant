@@ -111,7 +111,7 @@ def _handle_upload(body, event):
 
 
 def _handle_query(body, event):
-    """RAG query pipeline: tokenise → embed → search → generate → de-tokenise."""
+    """RAG query pipeline: multi-agent (if configured) OR direct call fallback."""
     question = body.get("question", "")
     session_id = body.get("session_id", "")
 
@@ -120,6 +120,27 @@ def _handle_query(body, event):
 
     query_id = f"q-{uuid.uuid4().hex[:12]}"
 
+    # Try multi-agent routing first (if agents are configured)
+    supervisor_agent_id = os.environ.get("SUPERVISOR_AGENT_ID", "")
+    if supervisor_agent_id:
+        try:
+            from multi_agent import invoke_multi_agent
+            result = invoke_multi_agent(question, session_id)
+
+            if result["confidence"] != "FALLBACK":
+                return _response(200, {
+                    "query_id": query_id,
+                    "answer": result["answer"],
+                    "confidence": result["confidence"],
+                    "citations": result["citations"],
+                    "agents_called": result["agents_called"],
+                    "conflict_detected": result["conflict_detected"],
+                    "session_id": session_id,
+                })
+        except Exception as e:
+            print(f"Multi-agent failed, falling back to direct call: {e}")
+
+    # Fallback: Direct RAG call (embed → search → generate)
     # Step 1: Embed the question
     embedding = _embed_text(question)
 
